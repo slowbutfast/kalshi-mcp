@@ -1,0 +1,46 @@
+# Environment secrets (DO NOT COMMIT)
+.env
+.env.local
+.env.*.local
+.env.template
+!.env.example
+
+# Python Caches & Build Outputs
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints
+*/.ipynb_checkpoints/*
+
+# macOS System Files
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Local project files & model weights (large binaries)
+models/*.pkl
+models/*.json
+data/processed_features.csv

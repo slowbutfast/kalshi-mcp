@@ -28,3 +28,12 @@ _Avoid_: Learning rate, rating speed, update multiplier
 A limit order submitted at a significantly lower price than the active market level to catch transient panic selling during live match fluctuations.
 _Avoid_: Lowball bet, deep limit order, trash bid
 
+**Player State Profile**:
+The historical pre-computed performance metrics of a tennis player stored at a specific point in time, containing overall and surface-specific ELO ratings, career match counts, and dynamic K-factor status.
+_Avoid_: Player rating, ELO record, bio sheet.
+
+**Head-to-Head (H2H)**:
+The exact historical professional match record and win-loss split between two specific tennis players calculated across their career.
+_Avoid_: Rivalry count, historical record, career split.
+
+
