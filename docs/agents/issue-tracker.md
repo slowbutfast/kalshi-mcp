@@ -1,19 +1,14 @@
-# Issue tracker: Local Markdown
+# Issue tracker: GitHub Issues
 
-Issues and PRDs for this repo live as markdown files in `.scratch/`.
+Issues, features, and PRDs for this repository live on the remote GitHub repository's native issue tracker.
 
 ## Conventions
 
-- One feature per directory: `.scratch/<feature-slug>/`
-- The PRD is `.scratch/<feature-slug>/PRD.md`
-- Implementation issues are `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`
-- Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings)
-- Comments and conversation history append to the bottom of the file under a `## Comments` heading
+- **Feature Slugs & Milestones**: Major feature arcs are grouped into GitHub Milestones or described inside comprehensive Epic Issues.
+- **PRD Format**: Product Requirement Documents (PRDs) are posted directly as the description of the parent issue or linked as a Markdown PRD in the repository.
+- **Triage & Status**: Status and progress tracking utilize GitHub's native issue status boards and triage labels.
+- **Triage labels**: AI agents will map issue statuses using native GitHub labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`).
 
-## When a skill says "publish to the issue tracker"
-
-Create a new file under `.scratch/<feature-slug>/` (creating the directory if needed).
-
-## When a skill says "fetch the relevant ticket"
-
-Read the file at the referenced path. The user will normally pass the path or the issue number directly.
+## When an Agent Needs to Publish or Fetch Tickets
+- Ask the user to create or fetch issues from their GitHub repository dashboard.
+- Link relevant code branches and commit messages to GitHub issue numbers (e.g., `fixes #12` or `resolves #10`) to automate close-out tracking.

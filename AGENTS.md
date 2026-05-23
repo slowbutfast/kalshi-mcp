@@ -6,7 +6,7 @@ Welcome to the agent-specific documentation for this repository. This file serve
 
 ### Issue tracker
 
-Issues and PRDs live as markdown files under `.scratch/` in this repository. See `docs/agents/issue-tracker.md`.
+Issues, features, and PRDs are tracked using **GitHub Issues** on the remote repository. AI agents should interact with issues via the user or standard GitHub operations rather than creating local files in `.scratch/`.
 
 ### Triage labels
 
