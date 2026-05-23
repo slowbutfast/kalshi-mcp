@@ -1,0 +1,3 @@
+- Do not use or output any emojis, graphics, or pictorial icons under any circumstances.
+- Keep all player profiles, ELO summaries, market evaluations, and trade recommendations strictly text-based, structured, and professional.
+- 
