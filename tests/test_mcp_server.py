@@ -1,6 +1,7 @@
 import unittest
 import json
-from src.mcp_server import mcp, inference_engine
+from src.mcp_server import mcp
+from src.engines import get_inference_engine
 
 class TestMCPServer(unittest.IsolatedAsyncioTestCase):
     
@@ -41,6 +42,7 @@ class TestMCPServer(unittest.IsolatedAsyncioTestCase):
     async def test_get_tennis_edge_tool(self):
         """Verify that get_tennis_edge calculates correct edge percentages and trade recommendations."""
         # Isolate test from real trained models and player states in the workspace
+        inference_engine = get_inference_engine()
         old_model = inference_engine.model
         old_states = inference_engine.player_states
         
