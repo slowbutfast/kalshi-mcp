@@ -232,8 +232,9 @@ def run_nlp_query_anthropic(query_text, mcp_client, api_key):
         "You are a professional tennis betting analyst and ML model auditor. "
         "Your role is to answer queries using the local tennis prediction tools. "
         "Format ELO details, probability distributions, calibration metrics, and edge "
-        "evaluations in structured, colorful, and clean Markdown tables wherever possible. "
-        "State prices in cents (e.g. 40c implied probability) and represent true probability splits clearly."
+        "evaluations in structured and clean Markdown tables wherever possible. "
+        "State prices in cents (e.g. 40c implied probability) and represent true probability splits clearly. "
+        "Do not use or output any emojis, graphics, or pictorial icons under any circumstances. Keep the tables and descriptions strictly text-based and professional."
     )
     
     print(f"{CLR_YELLOW}Sending query to Claude (Anthropic)...{CLR_RESET}")
@@ -322,8 +323,9 @@ def run_nlp_query_gemini(query_text, mcp_client, api_key):
         "You are a professional tennis betting analyst and ML model auditor. "
         "Your role is to answer queries using the local tennis prediction tools. "
         "Format ELO details, probability distributions, calibration metrics, and edge "
-        "evaluations in structured, colorful, and clean Markdown tables wherever possible. "
-        "State prices in cents (e.g. 40c implied probability) and represent true probability splits clearly."
+        "evaluations in structured and clean Markdown tables wherever possible. "
+        "State prices in cents (e.g. 40c implied probability) and represent true probability splits clearly. "
+        "Do not use or output any emojis, graphics, or pictorial icons under any circumstances. Keep the tables and descriptions strictly text-based and professional."
     )
     
     # Let's write a simple tool declaration wrapper
@@ -397,10 +399,12 @@ def run_nlp_query(query_text, mcp_client):
     try:
         if anthropic_key:
             # Default to Anthropic Sonnet 3.5 if key is present
-            return run_nlp_query_anthropic(query_text, mcp_client, anthropic_key)
+            res = run_nlp_query_anthropic(query_text, mcp_client, anthropic_key)
         else:
             # Fallback to Gemini if only Gemini key is present
-            return run_nlp_query_gemini(query_text, mcp_client, gemini_key)
+            res = run_nlp_query_gemini(query_text, mcp_client, gemini_key)
+            
+        return res
 
     except Exception as e:
         print(f"{CLR_RED}Orchestrator error:{CLR_RESET} {e}")
