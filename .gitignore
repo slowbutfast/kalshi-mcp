@@ -44,3 +44,4 @@ MANIFEST
 models/*.pkl
 models/*.json
 data/processed_features.csv
+data/raw/
