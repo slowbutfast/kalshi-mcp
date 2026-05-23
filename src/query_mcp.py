@@ -61,16 +61,34 @@ def run_sync(coro):
         return loop.run_until_complete(coro)
 
 
+import threading
+
 class MCPServerSubprocessClient:
-    """Client that communicates with the MCP server via subprocess using the official MCP SDK."""
+    """Client that communicates with the MCP server via subprocess using the official MCP SDK.
+    Runs on a dedicated background thread to prevent asyncio loop clashes in Jupyter/IPython.
+    """
     def __init__(self, server_path="src/mcp_server.py"):
         self.server_path = server_path
+        self._loop = None
+        self._thread = None
+        self.session = None
         self._client_context = None
         self._session_context = None
-        self.session = None
+
+    def _run_loop(self):
+        asyncio.set_event_loop(self._loop)
+        self._loop.run_forever()
 
     def start(self):
-        """Spawns the MCP server subprocess and does initialize handshake."""
+        """Spawns the MCP server subprocess and does initialize handshake on a background thread."""
+        self._loop = asyncio.new_event_loop()
+        self._thread = threading.Thread(target=self._run_loop, daemon=True)
+        self._thread.start()
+        
+        future = asyncio.run_coroutine_threadsafe(self._async_start(), self._loop)
+        future.result()
+
+    async def _async_start(self):
         from mcp.client.stdio import stdio_client, StdioServerParameters
         from mcp import ClientSession
         
@@ -81,20 +99,22 @@ class MCPServerSubprocessClient:
         )
         
         self._client_context = stdio_client(server_params)
-        read, write = run_sync(self._client_context.__aenter__())
+        read, write = await self._client_context.__aenter__()
         
         self._session_context = ClientSession(read, write)
-        self.session = run_sync(self._session_context.__aenter__())
+        self.session = await self._session_context.__aenter__()
         
-        run_sync(self.session.initialize())
+        await self.session.initialize()
 
     def list_tools(self):
-        """Lists available tools from the server."""
-        if not self.session:
-            raise RuntimeError("Client session not started.")
-        tools_list_result = run_sync(self.session.list_tools())
-        
-        # Convert Pydantic tool descriptions into standard dictionaries for client routing
+        """Lists available tools from the server using the background loop."""
+        if not self._loop:
+            raise RuntimeError("Client not started.")
+        future = asyncio.run_coroutine_threadsafe(self._async_list_tools(), self._loop)
+        return future.result()
+
+    async def _async_list_tools(self):
+        tools_list_result = await self.session.list_tools()
         tools = []
         for t in tools_list_result.tools:
             tools.append({
@@ -105,12 +125,14 @@ class MCPServerSubprocessClient:
         return tools
 
     def call_tool(self, name, arguments):
-        """Calls a tool with arguments."""
-        if not self.session:
-            raise RuntimeError("Client session not started.")
-        call_result = run_sync(self.session.call_tool(name, arguments))
-        
-        # Convert SDK call results to simple [{'type': 'text', 'text': ...}] dict format
+        """Calls a tool with arguments using the background loop."""
+        if not self._loop:
+            raise RuntimeError("Client not started.")
+        future = asyncio.run_coroutine_threadsafe(self._async_call_tool(name, arguments), self._loop)
+        return future.result()
+
+    async def _async_call_tool(self, name, arguments):
+        call_result = await self.session.call_tool(name, arguments)
         content_list = []
         for c in call_result.content:
             content_list.append({
@@ -120,17 +142,30 @@ class MCPServerSubprocessClient:
         return content_list
 
     def stop(self):
-        """Closes streams and terminates process."""
+        """Safely shuts down the background loop and closes context streams."""
+        if self._loop:
+            future = asyncio.run_coroutine_threadsafe(self._async_stop(), self._loop)
+            try:
+                future.result()
+            except Exception:
+                pass
+            
+            self._loop.call_soon_threadsafe(self._loop.stop)
+            self._thread.join(timeout=1.0)
+            self._loop = None
+            self._thread = None
+
+    async def _async_stop(self):
         if self._session_context:
             try:
-                run_sync(self._session_context.__aexit__(None, None, None))
+                await self._session_context.__aexit__(None, None, None)
             except Exception:
                 pass
             self._session_context = None
             self.session = None
         if self._client_context:
             try:
-                run_sync(self._client_context.__aexit__(None, None, None))
+                await self._client_context.__aexit__(None, None, None)
             except Exception:
                 pass
             self._client_context = None
@@ -275,11 +310,11 @@ def strip_default_from_schema(schema):
 
 
 def run_nlp_query_gemini(query_text, mcp_client, api_key):
-    """Executes local MCP agent loop using Google Gemini API."""
-    import google.generativeai as genai
-    from google.generativeai import types
+    """Executes local MCP agent loop using Google Gemini API with the new google-genai SDK."""
+    from google import genai
+    from google.genai import types
     
-    genai.configure(api_key=api_key)
+    client = genai.Client(api_key=api_key)
     mcp_tools = mcp_client.list_tools()
     
     # Prepare system instruction
@@ -302,50 +337,44 @@ def run_nlp_query_gemini(query_text, mcp_client, api_key):
             parameters=clean_schema
         ))
 
-        
-    model = genai.GenerativeModel(
-        model_name='gemini-2.5-flash',
+    # Configure content generation config with disabled automatic function calling so we can execute tools through MCP
+    config = types.GenerateContentConfig(
         system_instruction=system_instruction,
-        tools=[types.Tool(function_declarations=declarations)]
+        tools=[types.Tool(function_declarations=declarations)],
+        automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True)
     )
     
     print(f"{CLR_YELLOW}Sending query to Gemini...{CLR_RESET}")
-    chat = model.start_chat(enable_automatic_function_calling=False)
+    chat = client.chats.create(model='gemini-2.5-flash', config=config)
     response = chat.send_message(query_text)
     
     # Check if Gemini wants to call a function
-    if response.candidates and response.candidates[0].content.parts:
-        parts = response.candidates[0].content.parts
-        function_calls = [p.function_call for p in parts if p.function_call]
-        
-        if function_calls:
-            tool_results_parts = []
-            for fc in function_calls:
-                # Re-construct arguments dict from Gemini structure
-                args = {k: v for k, v in fc.args.items()}
-                print(f"{CLR_GREEN}Gemini requested Tool Call:{CLR_RESET} {CLR_CYAN}{fc.name}{CLR_RESET}({json.dumps(args)})")
-                
-                try:
-                    mcp_res = mcp_client.call_tool(fc.name, args)
-                    result_text = mcp_res[0]["text"]
-                except Exception as e:
-                    print(f"{CLR_RED}Tool execution error:{CLR_RESET} {e}")
-                    result_text = json.dumps({"error": str(e)})
-                    
-                # Format part result for Gemini
-                from google.generativeai import protos
-                tool_results_parts.append(protos.Part(
-                    function_response=protos.FunctionResponse(
-                        name=fc.name,
-                        response={"result": result_text}
-                    )
-                ))
-                
-            # Send results back
-            print(f"{CLR_YELLOW}Feeding tool outputs back to Gemini for analysis...{CLR_RESET}")
-            final_response = chat.send_message(tool_results_parts)
-            return final_response.text
+    if response.function_calls:
+        tool_results_parts = []
+        for fc in response.function_calls:
+            # Re-construct arguments dict from Gemini structure
+            args = {k: v for k, v in fc.args.items()}
+            print(f"{CLR_GREEN}Gemini requested Tool Call:{CLR_RESET} {CLR_CYAN}{fc.name}{CLR_RESET}({json.dumps(args)})")
             
+            try:
+                mcp_res = mcp_client.call_tool(fc.name, args)
+                result_text = mcp_res[0]["text"]
+            except Exception as e:
+                print(f"{CLR_RED}Tool execution error:{CLR_RESET} {e}")
+                result_text = json.dumps({"error": str(e)})
+                
+            # Prepare Function Response Part in the new SDK
+            part = types.Part.from_function_response(
+                name=fc.name,
+                response={"result": result_text}
+            )
+            tool_results_parts.append(part)
+            
+        # Send results back to active chat session
+        print(f"{CLR_YELLOW}Feeding tool outputs back to Gemini for analysis...{CLR_RESET}")
+        final_response = chat.send_message(tool_results_parts)
+        return final_response.text
+        
     return response.text
 
 

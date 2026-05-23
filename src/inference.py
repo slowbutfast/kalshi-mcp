@@ -55,12 +55,18 @@ class TennisInferenceEngine:
         clean_name = str(name).strip().title()
         
         if clean_name in self.player_states:
-            return self.player_states[clean_name]
+            res = self.player_states[clean_name].copy()
+            res.setdefault('age', 28.0)
+            res.setdefault('hand', 'R')
+            return res
             
         # Try to find a partial match (e.g. "Federer" matches "Roger Federer")
         for k, v in self.player_states.items():
             if clean_name in k:
-                return v
+                res = v.copy()
+                res.setdefault('age', 28.0)
+                res.setdefault('hand', 'R')
+                return res
                 
         # Return default state if completely unknown
         return {

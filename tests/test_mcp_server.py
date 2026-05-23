@@ -112,5 +112,28 @@ class TestMCPServer(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res['side'], 'no')
         self.assertTrue(res['dry_run'])
 
+    async def test_carlos_alcaraz_stats(self):
+        """Verify that get_player_stats returns the correct ELO-extracted age and hand for Carlos Alcaraz."""
+        args = {
+            'player_name': 'Carlos Alcaraz'
+        }
+        call_result = await mcp.call_tool("get_player_stats", args)
+        content_list = call_result[0]
+        
+        self.assertEqual(len(content_list), 1)
+        self.assertEqual(content_list[0].type, 'text')
+        
+        res = json.loads(content_list[0].text)
+        self.assertEqual(res['player'], 'Carlos Alcaraz')
+        
+        profile = res['player_profile']
+        self.assertTrue(profile['exists_in_dataset'])
+        self.assertAlmostEqual(profile['age'], 22.9, delta=0.5)
+        self.assertEqual(profile['hand'], 'R')
+        
+        form = res['form_stats']
+        self.assertAlmostEqual(form['age'], 22.9, delta=0.5)
+        self.assertEqual(form['hand'], 'R')
+
 if __name__ == '__main__':
     unittest.main()

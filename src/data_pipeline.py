@@ -126,7 +126,9 @@ def calculate_elo_ratings(df):
                 'elo_grass': 1500.0,
                 'matches': 0,
                 'last_match_date': None,
-                'returning_matches_left': 0
+                'returning_matches_left': 0,
+                'age': 28.0,
+                'hand': 'R'
             }
         return player_states[name]
         
@@ -178,6 +180,17 @@ def calculate_elo_ratings(df):
         
         w_state = get_player_state(winner)
         l_state = get_player_state(loser)
+        
+        # Update player age and hand from the latest match data if available
+        if not pd.isna(row.get('winner_age')):
+            w_state['age'] = float(row['winner_age'])
+        if not pd.isna(row.get('loser_age')):
+            l_state['age'] = float(row['loser_age'])
+        if not pd.isna(row.get('winner_hand')):
+            w_state['hand'] = str(row['winner_hand']).strip().upper()
+        if not pd.isna(row.get('loser_hand')):
+            l_state['hand'] = str(row['loser_hand']).strip().upper()
+        
         
         # 1. Record pre-match ELO ratings (strictly prior to update!)
         w_elo_before = w_state['elo']

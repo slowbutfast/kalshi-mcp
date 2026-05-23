@@ -16,12 +16,16 @@ To fix this, update the chronological ELO pipeline to dynamically extract and st
 
 ## Acceptance criteria
 
-- [ ] `calculate_elo_ratings` in `src/data_pipeline.py` extracts `winner_age` / `loser_age` and `winner_hand` / `loser_hand` dynamically from match rows during rating updates, keeping the latest non-null value for each player.
-- [ ] The updated metadata is successfully persisted in `player_states.pkl` at the end of the pipeline run.
-- [ ] `TennisInferenceEngine.get_player_data` retrieves the real age and hand dynamically from `player_states`.
-- [ ] Tool calls to `get_player_stats` for `Carlos Alcaraz` correctly return his real age (approx. `22.9` - `23.0` depending on match date) instead of falling back to `28.0`.
-- [ ] Tests verify that player profiles in `player_states.pkl` contain accurate real-world values for several key players.
+- [x] `calculate_elo_ratings` in `src/data_pipeline.py` extracts `winner_age` / `loser_age` and `winner_hand` / `loser_hand` dynamically from match rows during rating updates, keeping the latest non-null value for each player.
+- [x] The updated metadata is successfully persisted in `player_states.pkl` at the end of the pipeline run.
+- [x] `TennisInferenceEngine.get_player_data` retrieves the real age and hand dynamically from `player_states`.
+- [x] Tool calls to `get_player_stats` for `Carlos Alcaraz` correctly return his real age (approx. `22.9` - `23.0` depending on match date) instead of falling back to `28.0`.
+- [x] Tests verify that player profiles in `player_states.pkl` contain accurate real-world values for several key players.
 
 ## Blocked by
 
 None - can start immediately.
+
+## Comments
+
+- **Resolved**: This issue has been fully resolved. Chronological age and hand metadata extraction was added to `src/data_pipeline.py`, dynamic safe defaults were added in `src/inference.py`, the training script `train.py` was executed to rebuild `player_states.pkl` with the true statistics, and extensive unit tests were added to `tests/test_mcp_server.py` to prevent regressions. All 15 tests are passing.

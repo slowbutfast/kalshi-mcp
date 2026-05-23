@@ -217,6 +217,8 @@ def get_player_stats(player_name: str, opponent_name: str = None) -> str:
         
         # 2. Query mid-tournament mock form stats
         form_stats = get_mid_tournament_stats(clean_p_name)
+        form_stats['age'] = player_profile['age']
+        form_stats['hand'] = player_profile['hand']
         
         # 3. Dynamic H2H calculations on processed features
         h2h = None
