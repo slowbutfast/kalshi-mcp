@@ -39,29 +39,12 @@ python3 src/train.py
 
 You can mount this local MCP server directly to standard third-party LLM clients. See our comprehensive [MCP Integration Guide](docs/mcp-integration.md) for full instructions:
 
-### A. Claude Code (CLI)
+### Claude Code (CLI)
 To register the server for this project specifically using Claude CLI, execute:
 ```bash
 claude mcp add tennis-prediction --scope project --env PYTHONPATH=. -- python3 src/mcp_server.py
 ```
 
-### B. Claude Desktop
-Add the following block to your `claude_desktop_config.json` (typically under `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS), replacing `/path/to/project` with your absolute project root:
-```json
-{
-  "mcpServers": {
-    "tennis-prediction-mcp-server": {
-      "command": "python3",
-      "args": [
-        "/path/to/project/src/mcp_server.py"
-      ],
-      "env": {
-        "PYTHONPATH": "/path/to/project"
-      }
-    }
-  }
-}
-```
 
 ---
 
