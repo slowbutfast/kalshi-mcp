@@ -22,7 +22,7 @@ Claude Desktop on macOS reads its server configurations from `claude_desktop_con
        "tennis-prediction-mcp-server": {
          "command": "python3",
          "args": [
-           "/Users/gregorylazatin/Documents/Dev/projects/kalshi-mcpsrc/mcp_server.py"
+           "/Users/gregorylazatin/Documents/Dev/projects/kalshi-mcp/src/mcp_server.py"
          ],
          "env": {
            "PYTHONPATH": "/Users/gregorylazatin/Documents/Dev/projects/kalshi-mcp"
