@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+*.egg-info/
+
+# Environment
+.env
+
+# Data and models
+data/
+models/*.pkl
+models/*.json
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+
+# Reference repos (not your code)
+TradingAgents/
