@@ -19,29 +19,20 @@ def test_connection():
     """Test database connection."""
     database_url = os.getenv('DATABASE_URL')
     
-    if not database_url:
-        print("ERROR: DATABASE_URL not found in .env file")
-        return False
+    assert database_url is not None, "DATABASE_URL not found in .env file"
     
     print(f"Connecting to database...")
     
-    try:
-        # Create engine
-        engine = create_engine(database_url)
-        
-        # Test connection
-        with engine.connect() as conn:
-            result = conn.execute(text("SELECT version();"))
-            version = result.fetchone()[0]
-            print(f"✓ Successfully connected to database")
-            print(f"PostgreSQL version: {version}")
-            
-        return True
-        
-    except Exception as e:
-        print(f"ERROR: Failed to connect to database")
-        print(f"Error: {e}")
-        return False
+    # Create engine
+    engine = create_engine(database_url)
+    
+    # Test connection
+    with engine.connect() as conn:
+        result = conn.execute(text("SELECT version();"))
+        version = result.fetchone()[0]
+        print(f"✓ Successfully connected to database")
+        print(f"PostgreSQL version: {version}")
+        assert version is not None
 
 if __name__ == "__main__":
     success = test_connection()
