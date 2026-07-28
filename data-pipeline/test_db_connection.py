@@ -35,5 +35,5 @@ def test_connection():
         assert version is not None
 
 if __name__ == "__main__":
-    success = test_connection()
-    sys.exit(0 if success else 1)
+    test_connection()
+    sys.exit(0)
