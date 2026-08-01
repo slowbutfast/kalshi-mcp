@@ -1,0 +1,41 @@
+schema: tdd-rnd
+
+context: |
+  Domain: tennis match outcome modeling and Kalshi prediction-market trading.
+
+  Monorepo layout:
+    data-pipeline/  Python. Ingests match results (RapidAPI) -> PostgreSQL.
+                    Surface-specific ELO engine + 20-plus pre-match features.
+                    Orchestrated with Prefect. Own venv, own requirements.txt.
+    kalshi-mcp/     Python. XGBoost model, inference engine, DuckDB calibration
+                    analysis, and a FastMCP server exposing prediction tools.
+                    Own venv, own requirements.txt.
+    openspec/       Specs and change proposals.
+
+  Tech stack: Python 3.11, PostgreSQL, SQLAlchemy, Prefect, pandas, XGBoost,
+  scikit-learn, DuckDB, FastMCP, pytest.
+
+  Conventions:
+    - Conventional commits (feat/fix/chore/docs/refactor, optional scope).
+    - Tests live in <package>/tests/, run with pytest from the package root
+      using that package's venv.
+    - Each package is installed and run independently; there is no shared venv.
+    - No emojis in code, logs, or model-facing output (see kalshi-mcp/.claude).
+
+  Domain constraints:
+    - Kalshi order placement defaults to dry_run=True. Never change that default
+      or widen live-trade access as an incidental part of another change.
+    - Real money is involved. Any change to probability, edge, or sizing logic
+      needs an explicit validation story, not just passing unit tests.
+    - Ratings and features must be computed strictly pre-match. Guard against
+      lookahead: never use post-match information to build a training feature.
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always include a "Non-goals" section
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
