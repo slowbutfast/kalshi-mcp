@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 import urllib.request
 import ssl
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 import pathlib
 import logging
 
@@ -19,6 +19,67 @@ logger = logging.getLogger(__name__)
 # Base URLs for Jeff Sackmann's tennis datasets
 ATP_BASE_URL = "https://raw.githubusercontent.com/JeffSackmann/tennis_atp/master/"
 CHALLENGER_BASE_URL = "https://raw.githubusercontent.com/JeffSackmann/tennis_challenger/master/"
+
+# Day offsets from a tournament's start date to the day each round is played.
+#
+# The raw Sackmann feeds carry a single `tourney_date` (the tournament start) for
+# every match in an event, so without this table all matches in a draw collapse
+# onto one calendar day. That is wrong twice over: reported last-match dates are
+# off by up to a week, and the chronological ELO pass in calculate_elo_ratings
+# has no intra-tournament ordering signal beyond `match_num`.
+#
+# Offsets are deterministic rather than sampled from a range. A random jitter
+# would make match_date -- and therefore the ELO sort key and every rating
+# derived from it -- non-reproducible across rebuilds.
+#
+# Main-draw rounds advance one day per round, which both matches typical
+# scheduling and guarantees a strict ordering of a player's matches within an
+# event. Qualifying is played before the main draw but shares the same
+# tourney_date, so it maps to 0 to stay at or before R128 without emitting dates
+# earlier than the tournament start. Round robin is an approximation: group
+# play at a season finale spans several days, and 2 places it mid-event, ahead
+# of the semifinals it feeds.
+ROUND_DAY_OFFSETS = {
+    "Q1": 0,
+    "Q2": 0,
+    "Q3": 0,
+    "R128": 0,
+    "R64": 1,
+    "R32": 2,
+    "R16": 3,
+    "QF": 4,
+    "SF": 5,
+    "BR": 6,
+    "F": 6,
+    "RR": 2,
+}
+
+# Applied when `round` is absent, null, or an unrecognized code. Preserves the
+# historical behaviour of pinning the match to the tournament start date.
+DEFAULT_ROUND_OFFSET = 0
+
+
+def get_round_offset(round_name):
+    """Returns the day offset from tourney_date for a given tournament round.
+
+    Unknown or missing rounds fall back to DEFAULT_ROUND_OFFSET so a feed that
+    introduces a new round code degrades to today's behaviour instead of
+    dropping the match.
+    """
+    if round_name is None:
+        return DEFAULT_ROUND_OFFSET
+    try:
+        if pd.isna(round_name):
+            return DEFAULT_ROUND_OFFSET
+    except (TypeError, ValueError):
+        pass
+
+    key = str(round_name).strip().upper()
+    if key not in ROUND_DAY_OFFSETS:
+        logger.debug(f"Unrecognized round '{round_name}', defaulting to offset {DEFAULT_ROUND_OFFSET}")
+        return DEFAULT_ROUND_OFFSET
+    return ROUND_DAY_OFFSETS[key]
+
 
 def download_file(url, target_path):
     """Downloads a file if it does not already exist."""
@@ -98,10 +159,27 @@ def load_and_clean_data(start_year=2000, end_year=2026, data_dir="data"):
         except:
             return None
             
-    df_all['match_date'] = df_all['tourney_date'].apply(parse_date)
+    df_all['tourney_start_date'] = df_all['tourney_date'].apply(parse_date)
+    df_all = df_all.dropna(subset=['tourney_start_date'])
+
+    # Resolve each match to the day its round was actually played. Without this
+    # every match in a draw shares the tournament start date, which both
+    # misreports last-match dates and leaves the ELO pass below with no
+    # intra-tournament ordering beyond match_num.
+    if 'round' in df_all.columns:
+        df_all['round_offset_days'] = df_all['round'].apply(get_round_offset)
+    else:
+        logger.warning("No 'round' column in the raw feed; all matches will pin to their tournament start date.")
+        df_all['round_offset_days'] = DEFAULT_ROUND_OFFSET
+
+    df_all['match_date'] = [
+        start + timedelta(days=int(offset))
+        for start, offset in zip(df_all['tourney_start_date'], df_all['round_offset_days'])
+    ]
     df_all = df_all.dropna(subset=['match_date'])
-    
-    # Sort chronologically by match date, tournament name, and match number
+
+    # Sort chronologically by match date, tournament name, and match number.
+    # match_num still breaks ties between matches sharing a round and day.
     df_all = df_all.sort_values(by=['match_date', 'tourney_name', 'match_num']).reset_index(drop=True)
     return df_all
 
