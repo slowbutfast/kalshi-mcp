@@ -42,6 +42,11 @@ disagreement above zero after fees but below the configured minimum.
 A `NO_TRADE` decision SHALL NOT be an error, an exception, or an empty response. It is a
 successful evaluation whose answer is to stay out.
 
+On a `NO_TRADE` the fields describing a position — side, referenced market, and entry
+price — SHALL all be null rather than partly populated, since no position is
+recommended. The side that was evaluated SHALL remain visible in the reported
+derivation.
+
 #### Scenario: Market and model agree exactly
 - **WHEN** the model gives Player A 50% and the YES contract is priced at 50 cents
 - **THEN** the decision is `NO_TRADE`
@@ -76,6 +81,11 @@ coefficient that callers can override rather than a literal embedded in the calc
 The entry price used for the fee SHALL be the price of the contract actually being
 bought: `market_yes_price_cents` for a YES recommendation, and its complement for a NO
 recommendation.
+
+The coefficient override SHALL be available to in-process callers of the evaluation
+method. It SHALL NOT be exposed on the MCP tool surface: an orchestrator able to lower
+its own assumed cost of trading could manufacture a qualifying edge, which is a wider
+grant than the minimum-edge override and is deliberately withheld.
 
 #### Scenario: Fee is computed against the NO entry price
 - **WHEN** the YES contract is priced at 80 cents and the system selects the NO side

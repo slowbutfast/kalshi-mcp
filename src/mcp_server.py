@@ -13,25 +13,27 @@ logger = logging.getLogger("mcp_server")
 
 
 from mcp.server.fastmcp import FastMCP
+from src.tools.historical_analysis import DEFAULT_MINIMUM_EDGE
 
 # Create the official high-level FastMCP server instance
 mcp = FastMCP("tennis-prediction-mcp-server")
 
 
 @mcp.tool()
-def get_tennis_edge(player_a: str, player_b: str, market_yes_price_cents: int, surface: str = "hard") -> str:
-    """Calculates the machine learning win probability of Player A and Player B and determines the exact mathematical edge against the live market contract price.
+def get_tennis_edge(player_a: str, player_b: str, market_yes_price_cents: int, surface: str = "hard", minimum_edge: float = DEFAULT_MINIMUM_EDGE) -> str:
+    """Calculates the machine learning win probability of Player A and Player B and determines whether a cost-adjusted edge exists against the live market contract price, returning either a TRADE recommendation or a NO_TRADE abstention with its reason.
 
     Args:
         player_a: Name of Player A.
         player_b: Name of Player B.
         market_yes_price_cents: Market price of YES contract on Player A in cents (1-99). e.g. 24 cents represents 24% implied probability.
         surface: Match court surface. e.g. hard, clay, grass.
+        minimum_edge: Minimum net edge in percentage points that a recommendation must clear; below it the tool returns a NO_TRADE decision. Defaults to a conservative 2.0.
     """
-    logger.info(f"Calling tool: get_tennis_edge with player_a={player_a}, player_b={player_b}, price={market_yes_price_cents}, surface={surface}")
+    logger.info(f"Calling tool: get_tennis_edge with player_a={player_a}, player_b={player_b}, price={market_yes_price_cents}, surface={surface}, minimum_edge={minimum_edge}")
     try:
         from src.engines import get_historical_analysis
-        return get_historical_analysis().get_tennis_edge(player_a, player_b, market_yes_price_cents, surface)
+        return get_historical_analysis().get_tennis_edge(player_a, player_b, market_yes_price_cents, surface, minimum_edge)
     except Exception as e:
         tb = traceback.format_exc()
         logger.error(f"Error executing get_tennis_edge: {e}\n{tb}")

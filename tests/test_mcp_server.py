@@ -75,6 +75,38 @@ class TestMCPServer(unittest.IsolatedAsyncioTestCase):
         finally:
             inference_engine.model = old_model
             inference_engine.player_states = old_states
+
+    async def test_get_tennis_edge_schema_exposes_minimum_edge(self):
+        """Verify the auto-generated tool schema carries the minimum_edge parameter with its default."""
+        tools = await mcp.list_tools()
+        tool = next(t for t in tools if t.name == "get_tennis_edge")
+        self.assertIn("minimum_edge", tool.inputSchema["properties"])
+        self.assertEqual(tool.inputSchema["properties"]["minimum_edge"]["default"], 2.0)
+
+    async def test_get_tennis_edge_minimum_edge_override(self):
+        """Verify a caller-supplied minimum_edge reaches the controller and alters the decision."""
+        inference_engine = get_inference_engine()
+        old_model = inference_engine.model
+        old_states = inference_engine.player_states
+        
+        try:
+            inference_engine.model = None
+            inference_engine.player_states = {}
+            
+            args = {
+                'player_a': 'Player A',
+                'player_b': 'Player B',
+                'market_yes_price_cents': 40, # 40% implied, gross edge 10% -> net edge 8%
+                'minimum_edge': 10.0
+            }
+            call_result = await mcp.call_tool("get_tennis_edge", args)
+            res = json.loads(call_result[0][0].text)
+            
+            self.assertEqual(res['trade_recommendation']['decision'], "NO_TRADE")
+            self.assertEqual(res['derivation']['minimum_edge'], "10.00%")
+        finally:
+            inference_engine.model = old_model
+            inference_engine.player_states = old_states
         
     async def test_get_calibration_tool(self):
         """Verify that get_calibration returns calibration buckets and favorite-longshot bias text."""

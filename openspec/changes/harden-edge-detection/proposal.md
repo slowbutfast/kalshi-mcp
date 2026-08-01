@@ -41,9 +41,12 @@ consuming them the next thing that has to be.
   to the same side, and state plainly which player a `NO` position backs.
 - Surface the full derivation in the payload — gross edge, estimated fee, net edge, and
   the threshold applied — so a recommendation can be audited without re-running it.
-- **BREAKING**: `trade_recommendation` gains an `action` field and may now describe a
+- **BREAKING**: `trade_recommendation` gains a `decision` field and may now describe a
   declined trade. Consumers that assume a recommendation is always actionable must
-  branch on `action`. Existing keys (`side`, `contract_on`, `price_cents`, `rationale`,
+  branch on `decision`. On a `NO_TRADE` the position-describing fields (`side`,
+  `contract_on`, `price_cents`) are all null, since nothing is recommended; the side
+  that was evaluated stays visible in `derivation`. Existing keys (`side`,
+  `contract_on`, `price_cents`, `rationale`,
   `calculated_edge`) retain their meaning, and `calculated_edge` continues to report the
   gross figure so `tests/test_mcp_server.py:72` holds unchanged.
 
@@ -86,7 +89,7 @@ behaviour upstream of this decision, and none of them constrain how edge is comp
 
 **Payload consumers**
 
-Any client reading `trade_recommendation` sees a new `action` field and must handle
+Any client reading `trade_recommendation` sees a new `decision` field and must handle
 `NO_TRADE`. `src/query_mcp.py` renders tool output as text and needs no change to remain
 correct, though GitHub issue #3's presentation layer should render a declined trade
 distinctly from an actionable one when it is built.
