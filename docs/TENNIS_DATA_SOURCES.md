@@ -362,9 +362,9 @@ class FlashscoreScraper:
 | **Cost** | Free | $8-15/mo | $99-299/mo | Free |
 | **Update Frequency** | Monthly | Real-time | Real-time | Near real-time |
 | **Historical Data** | 80K+ matches | Limited | Extensive | Limited |
-| **Match Statistics** | ✓ | ✓ | ✓ | ✓ |
-| **Player Rankings** | ✓ | ✓ | ✓ | ✓ |
-| **Injury Reports** | ✗ | Limited | ✓ | ✓ |
+| **Match Statistics** | Yes | Yes | Yes | Yes |
+| **Player Rankings** | Yes | Yes | Yes | Yes |
+| **Injury Reports** | No | Limited | Yes | Yes |
 | **API Stability** | N/A (files) | High | High | Low (scraping) |
 | **Maintenance** | Low | Low | Low | High |
 | **Integration Effort** | Low | Medium | Medium | High |
