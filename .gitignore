@@ -3,6 +3,12 @@ __pycache__/
 *.pyc
 venv/
 *.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Notebooks
+.ipynb_checkpoints/
 
 # Environment
 .env

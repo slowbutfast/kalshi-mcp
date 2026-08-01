@@ -1,7 +1,8 @@
 # pipeline-orchestration Specification
 
 ## Purpose
-TBD - created by archiving change create-data-pipeline. Update Purpose after archive.
+Coordinate the end-to-end sync as a Prefect flow: fetch new matches since the last sync, validate and store them, then update ELO ratings. Owns the `last_sync_timestamp` so runs are incremental and resumable, advancing it only after a successful run, with retries and failure logging around each task.
+
 ## Requirements
 ### Requirement: Timestamp-based pipeline execution
 The system SHALL maintain a last_sync_timestamp and fetch only matches completed after that timestamp on each run.

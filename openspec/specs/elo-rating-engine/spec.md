@@ -1,7 +1,8 @@
 # elo-rating-engine Specification
 
 ## Purpose
-TBD - created by archiving change create-data-pipeline. Update Purpose after archive.
+Maintain surface-specific ELO ratings (hard, clay, grass) plus a weighted overall rating for every player. Processes matches chronologically using a dynamic K-factor that scales with experience and inflates for players returning from long layoffs, and persists each rating snapshot for historical lookup.
+
 ## Requirements
 ### Requirement: Calculate surface-specific ELO ratings
 The system SHALL maintain separate ELO ratings for each player on each surface (overall, hard, clay, grass).

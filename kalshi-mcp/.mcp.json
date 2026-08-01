@@ -2,12 +2,12 @@
   "mcpServers": {
     "tennis-prediction": {
       "type": "stdio",
-      "command": "python3",
+      "command": "venv/bin/python",
       "args": [
-        "/Users/gregorylazatin/Documents/Dev/projects/kalshi-mcp/src/mcp_server.py"
+        "src/mcp_server.py"
       ],
       "env": {
-        "PYTHONPATH": "/Users/gregorylazatin/Documents/Dev/projects/kalshi-mcp"
+        "PYTHONPATH": "."
       }
     }
   }

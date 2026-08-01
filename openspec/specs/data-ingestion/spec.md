@@ -1,7 +1,8 @@
 # data-ingestion Specification
 
 ## Purpose
-TBD - created by archiving change create-data-pipeline. Update Purpose after archive.
+Fetch completed tennis match results and player statistics from RapidAPI and return them in a standardized format. Supports date-range queries and timestamp-based incremental sync, and degrades gracefully on network errors and rate limits so a failed fetch never aborts the pipeline.
+
 ## Requirements
 ### Requirement: Fetch match results by date range
 The system SHALL fetch completed match results from RapidAPI for a specified date range and return them in a standardized format.

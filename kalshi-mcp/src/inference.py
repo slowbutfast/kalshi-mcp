@@ -1,22 +1,24 @@
 import os
 import pickle
+import logging
+import pandas as pd
+import numpy as np
+
 try:
     import xgboost as xgb
 except Exception as e:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
     logging.getLogger(__name__).warning(f"Failed to import xgboost: {e}. XGBoost inference will be disabled, falling back to ELO baseline.")
     xgb = None
-import pandas as pd
-import numpy as np
-import logging
 
 logger = logging.getLogger(__name__)
 
 class TennisInferenceEngine:
-    def __init__(self, models_dir="models"):
-        self.models_dir = models_dir
-        self.model_path = os.path.join(models_dir, "xgboost_tennis_model.json")
-        self.player_states_path = os.path.join(models_dir, "player_states.pkl")
+    def __init__(self, models_dir=None):
+        from src.paths import MODELS_DIR
+        self.models_dir = models_dir if models_dir is not None else MODELS_DIR
+        self.model_path = os.path.join(self.models_dir, "xgboost_tennis_model.json")
+        self.player_states_path = os.path.join(self.models_dir, "player_states.pkl")
         
         # Load XGBoost model
         if xgb is not None:

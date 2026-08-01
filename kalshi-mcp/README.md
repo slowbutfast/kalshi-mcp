@@ -21,11 +21,32 @@ To ensure instantaneous startup over standard input/output (stdio) streams (spaw
 
 To keep the GitHub repository lean and lightweight, all heavy raw tennis datasets, ELO profile caches, symmetric pre-match CSV feature maps, and trained model weights are untracked in Git.
 
+### Prerequisites
+
+Create the virtual environment and install dependencies first. All commands are run from `kalshi-mcp/`:
+
+```bash
+python3 -m venv venv
+./venv/bin/pip install -r requirements.txt
+```
+
+Note: `xgboost` declares `nvidia-nccl-cu12` (~300 MB) for multi-GPU training. This project trains on CPU, so on space-constrained machines install it with `./venv/bin/pip install --no-deps xgboost` instead.
+
+Run the test suite to confirm the environment is sound:
+
+```bash
+./venv/bin/python -m pytest tests/ -q
+```
+
+### Bootstrapping
+
 You can completely bootstrap and regenerate all ELO data, processed features, and trained XGBoost weights with a single self-contained command:
 
 ```bash
-python3 src/train.py
+./venv/bin/python src/train.py
 ```
+
+Artifacts are written to `kalshi-mcp/models/` and `kalshi-mcp/data/` regardless of the directory you invoke the script from. Until this has been run at least once, the inference engine falls back to a plain ELO formula and logs a warning naming the missing files.
 
 ### What this script automates:
 1.  **Sourcing Raw Matches**: Downloads raw Jeff Sackmann ATP match datasets from **2000 to 2026** directly from GitHub and stores them locally inside `data/raw/atp/`.

@@ -1,7 +1,8 @@
 # name-normalization Specification
 
 ## Purpose
-TBD - created by archiving change create-data-pipeline. Update Purpose after archive.
+Map inconsistent external player names from upstream APIs onto canonical player IDs. Resolves via exact alias lookup, then country-code stripping, then fuzzy matching above a similarity threshold, recording new aliases as they are discovered and caching lookups in memory for bulk loads.
+
 ## Requirements
 ### Requirement: Map external names to canonical player IDs
 The system SHALL map player names from external APIs (RapidAPI) to canonical player IDs in the database.

@@ -55,10 +55,9 @@ def get_h2h_features():
     global _df_features
     if _df_features is None:
         import pandas as pd
-        features_path = "data/processed_features.csv"
-        if not os.path.exists(features_path):
-            features_path = "../data/processed_features.csv"
-            
+        from src.paths import PROCESSED_FEATURES_PATH
+        features_path = PROCESSED_FEATURES_PATH
+
         if os.path.exists(features_path):
             try:
                 logger.info(f"Caching historical features from {features_path} for H2H queries...")

@@ -6,9 +6,10 @@ import logging
 logger = logging.getLogger(__name__)
 
 class CalibrationEngine:
-    def __init__(self, db_path=":memory:", parquet_glob="data/trades/*.parquet"):
+    def __init__(self, db_path=":memory:", parquet_glob=None):
+        from src.paths import TRADES_PARQUET_GLOB
         self.db_path = db_path
-        self.parquet_glob = parquet_glob
+        self.parquet_glob = parquet_glob if parquet_glob is not None else TRADES_PARQUET_GLOB
         self.con = duckdb.connect(self.db_path)
         self._initialized = False
 

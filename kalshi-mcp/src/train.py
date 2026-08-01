@@ -113,9 +113,11 @@ def main(data_dir="data", models_dir="models", start_year=2000, end_year=2026, f
     logger.info(f"Saved model to {model_path}")
     
 if __name__ == "__main__":
+    from src.paths import DATA_DIR, MODELS_DIR
+
     parser = argparse.ArgumentParser()
-    parser.add_argument("--data_dir", default="data")
-    parser.add_argument("--models_dir", default="models")
+    parser.add_argument("--data_dir", default=str(DATA_DIR))
+    parser.add_argument("--models_dir", default=str(MODELS_DIR))
     parser.add_argument("--start_year", type=int, default=2000)
     parser.add_argument("--end_year", type=int, default=2026)
     args = parser.parse_args()

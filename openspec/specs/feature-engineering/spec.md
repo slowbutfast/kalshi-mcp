@@ -1,7 +1,8 @@
 # feature-engineering Specification
 
 ## Purpose
-TBD - created by archiving change create-data-pipeline. Update Purpose after archive.
+Generate pre-match predictive features from stored match data for consumption by the prediction model. Covers ELO differentials, fatigue and workload metrics, recent form and momentum, surface-transition effects, time-decayed head-to-head records, and ranking or tournament context, substituting documented defaults when inputs are missing.
+
 ## Requirements
 ### Requirement: Generate ELO-based features
 The system SHALL generate features based on player ELO ratings and rating differences.

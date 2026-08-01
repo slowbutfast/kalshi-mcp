@@ -3,6 +3,8 @@ import pandas as pd
 import numpy as np
 import urllib.request
 import ssl
+import json
+import hashlib
 from datetime import datetime, date
 import pathlib
 import logging
@@ -36,21 +38,106 @@ def download_file(url, target_path):
         logger.error(f"Failed to download {url}: {e}")
         return False
 
+def _sha256(path, chunk_size=1 << 20):
+    """Streaming SHA-256 of a file, for provenance and corruption checks."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for block in iter(lambda: fh.read(chunk_size), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _count_data_rows(path):
+    """Row count excluding the header. Returns None if the file is unreadable."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as fh:
+            return max(sum(1 for _ in fh) - 1, 0)
+    except Exception:
+        return None
+
+
+def write_manifest(entries, manifest_path):
+    """Writes the ingest manifest describing every raw file this run touched.
+
+    See sources/README.md for the onboarding protocol this supports.
+    """
+    manifest = {
+        "generated_at": datetime.utcnow().isoformat() + "Z",
+        "file_count": len(entries),
+        "ok_count": sum(1 for e in entries if e["status"] != "failed"),
+        "failed_count": sum(1 for e in entries if e["status"] == "failed"),
+        "total_bytes": sum(e.get("bytes") or 0 for e in entries),
+        "files": entries,
+    }
+    path = pathlib.Path(manifest_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(manifest, fh, indent=2)
+    logger.info(f"Wrote ingest manifest to {path}")
+    return manifest
+
+
 def download_sackmann_data(start_year=2000, end_year=2026, data_dir="data"):
-    """Downloads ATP and Challenger CSV files from Jeff Sackmann's GitHub repos."""
+    """Downloads ATP and Challenger CSV files from Jeff Sackmann's GitHub repos.
+
+    Records provenance for every file in <data_dir>/raw/manifest.json and
+    surfaces a failure summary. A silently missing year would otherwise be
+    invisible: load_and_clean_data skips absent files without complaint.
+    """
     raw_dir = pathlib.Path(data_dir) / "raw"
-    
-    # Download ATP matches
+
+    targets = []
     for year in range(start_year, end_year + 1):
-        url = f"{ATP_BASE_URL}atp_matches_{year}.csv"
-        target = raw_dir / "atp" / f"atp_matches_{year}.csv"
-        download_file(url, target)
-        
-    # Download Challenger matches
+        targets.append((
+            "atp_sackmann",
+            f"{ATP_BASE_URL}atp_matches_{year}.csv",
+            raw_dir / "atp" / f"atp_matches_{year}.csv",
+            year,
+        ))
     for year in range(start_year, end_year + 1):
-        url = f"{CHALLENGER_BASE_URL}challenger_matches_{year}.csv"
-        target = raw_dir / "challenger" / f"challenger_matches_{year}.csv"
-        download_file(url, target)
+        targets.append((
+            "challenger_sackmann",
+            f"{CHALLENGER_BASE_URL}challenger_matches_{year}.csv",
+            raw_dir / "challenger" / f"challenger_matches_{year}.csv",
+            year,
+        ))
+
+    entries = []
+    for source_id, url, target, year in targets:
+        pre_existing = pathlib.Path(target).exists()
+        ok = download_file(url, target)
+
+        entry = {
+            "source_id": source_id,
+            "year": year,
+            "url": url,
+            "path": str(pathlib.Path(target).relative_to(raw_dir)),
+            "status": ("cached" if pre_existing else "downloaded") if ok else "failed",
+            "fetched_at": datetime.utcnow().isoformat() + "Z",
+            "bytes": None,
+            "rows": None,
+            "sha256": None,
+        }
+        if ok and pathlib.Path(target).exists():
+            entry["bytes"] = pathlib.Path(target).stat().st_size
+            entry["rows"] = _count_data_rows(target)
+            entry["sha256"] = _sha256(target)
+        entries.append(entry)
+
+    manifest = write_manifest(entries, raw_dir / "manifest.json")
+
+    if manifest["failed_count"]:
+        failed = [f"{e['source_id']} {e['year']}" for e in entries if e["status"] == "failed"]
+        logger.warning(
+            f"{manifest['failed_count']} of {manifest['file_count']} source files "
+            f"could not be downloaded: {', '.join(failed[:10])}"
+            + (" ..." if len(failed) > 10 else "")
+        )
+    logger.info(
+        f"Raw payload on disk: {manifest['total_bytes'] / 1e6:.1f} MB "
+        f"across {manifest['ok_count']} files"
+    )
+    return manifest
 
 def load_and_clean_data(start_year=2000, end_year=2026, data_dir="data"):
     """Loads ATP and Challenger CSVs, merges them, and cleans columns."""

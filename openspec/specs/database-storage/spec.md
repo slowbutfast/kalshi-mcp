@@ -1,7 +1,8 @@
 # database-storage Specification
 
 ## Purpose
-TBD - created by archiving change create-data-pipeline. Update Purpose after archive.
+Persist players, tournaments, matches, and ratings to PostgreSQL through a normalized schema. Provides idempotent upserts so repeated syncs never create duplicates, validates records before insert, and manages pooled connections with retry on failure.
+
 ## Requirements
 ### Requirement: Store player records
 The system SHALL store canonical player records in a players table with unique player_id and ATP identifier.
