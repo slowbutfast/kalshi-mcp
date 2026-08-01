@@ -1,0 +1,26 @@
+[Unit]
+Description=Tennis Predictions Data Pipeline
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=oneshot
+User=appuser
+Group=appuser
+WorkingDirectory=/opt/tennis-pipeline
+Environment=PATH=/opt/tennis-pipeline/venv/bin:/usr/local/bin:/usr/bin
+ExecStart=/opt/tennis-pipeline/venv/bin/python /opt/tennis-pipeline/src/pipeline.py --no-prefect
+StandardOutput=append:/opt/tennis-pipeline/logs/pipeline.log
+StandardError=append:/opt/tennis-pipeline/logs/pipeline_error.log
+
+# Log rotation
+LogRateLimitIntervalSec=0
+
+# Security
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

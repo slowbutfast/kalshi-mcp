@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Tennis Predictions Data Pipeline Daily
+Requires=tennis-pipeline.service
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=3600
+
+[Install]
+WantedBy=timers.target
