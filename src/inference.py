@@ -1,14 +1,15 @@
 import os
 import pickle
+import logging
+import pandas as pd
+import numpy as np
+
 try:
     import xgboost as xgb
 except Exception as e:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
     logging.getLogger(__name__).warning(f"Failed to import xgboost: {e}. XGBoost inference will be disabled, falling back to ELO baseline.")
     xgb = None
-import pandas as pd
-import numpy as np
-import logging
 
 logger = logging.getLogger(__name__)
 
